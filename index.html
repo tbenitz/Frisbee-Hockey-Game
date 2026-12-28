@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080f19"><title>IMPACT — Ultimate Disc League</title>
+<link rel="icon" href="assets/mark.svg"><link rel="stylesheet" href="src/style.css">
+<link rel="preload" href="assets/BarlowCondensed-ExtraBoldItalic.ttf" as="font" type="font/ttf" crossorigin>
+</head>
+<body>
+<canvas id="field" aria-label="IMPACT 3D exhibition arena"></canvas>
+<div id="landing">
+ <header><div class="brand"><img width="58" src="assets/mark.svg" alt=""><b>UDL</b><em></em>ULTIMATE DISC LEAGUE</div>
+ <div class="tools"><button id="sound" title="Sound" aria-label="Sound"></button><button id="full" title="Fullscreen" aria-label="Fullscreen"></button></div></header>
+ <main>
+ <div class="eyebrow"><i></i> EXHIBITION <span></span> 6 V 6</div>
+ <h1>IMPACT</h1>
+ <div class="matchup" id="matchup"></div>
+ <button id="play" class="primary" disabled><span>Loading arena</span><b>→</b></button>
+ <button id="setup"></button>
+ </main>
+ <footer><nav id="links"></nav><div class="venue" id="venue"></div></footer>
+</div>
+<section id="studio" hidden></section>
+<section id="hud" hidden>
+ <div id="bug"></div><canvas id="minimap" width="300" height="160" hidden></canvas>
+ <div id="stamina"></div><div id="throw"></div><div id="moment" hidden></div>
+ <div id="indicator" hidden></div><div id="skip"></div><div id="transport" hidden></div>
+</section>
+<section id="overlay" hidden><article><div id="panel"></div></article></section>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="./src/main.js"></script>
+</body></html>
