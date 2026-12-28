@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.core.min.js'
 import {canvas,discModel} from './art.js?v=3'
 import {dome,glow} from './dome.js?v=3'
-import {loadBodies,makeAthlete} from './athlete.js?v=3'
-import {pose} from './motion.js?v=3'
+import {loadBodies,makeAthlete} from './athlete.js?v=4'
+import {pose} from './motion.js?v=4'
 import {clamp,teams,len,side,unit} from './league.js?v=3'
 const vec=(...a)=>new T.Vector3(...a)
 export async function createView(el){
@@ -68,7 +68,7 @@ export async function createView(el){
    let v=ray.ray.intersectPlane(ground,vec())
    return v||ray.ray.at(36,vec())
  }
- const hand=vec(),visible=[]
+ const hand=vec(),visible=[],wrist=new T.Quaternion()
  function promote(i,p,g){
    if(!upgraded.has(i)){
      const hi=makeAthlete(p,teams[p.t?g.cfg.away:g.cfg.home])
@@ -105,7 +105,7 @@ export async function createView(el){
      r.mesh.visible=s.visible=hero?(i===0||i===6):show?i===showcase:true
      if(!s.visible)continue
      if(hero){
-       p={...p,x:i?-.11:.24,z:i?-1.46:0,face:i?.51:-.57,phase:i?1.56:4.03+.12*Math.sin(t*1.2),vx:6.4}
+       p={...p,x:i?-.48:.24,z:i?-1.57:0,face:i?.51:-.57,phase:i?1.56:4.03+.12*Math.sin(t*1.2),vx:6.4}
      }else if(show){
        const cycle=t%1.8
        p={...p,x:0,z:0,face:angle,phase:t*11,vx:animation===1?6:0,grab:animation===2&&cycle<.65?.65-cycle:0,
@@ -122,10 +122,14 @@ export async function createView(el){
    }
    if(carry>=0){
      const arm=visible[carry].bones[5]
-     hand.set(-.118,-.119,.048);arm.localToWorld(hand)
-     disc.position.copy(hand);disc.rotation.set(hero?.41:.16,t*.16,-.16)
+     hand.set(.15,-.159,.051);arm.localToWorld(hand)
+     disc.position.copy(hand)
+     // Seat the rim between the thumb and fingers, even through a pivot.
+     disc.quaternion.copy(arm.getWorldQuaternion(wrist));disc.rotateX(Math.PI/2)
+     disc.rotateZ(-.08);disc.rotateY(.19)
    }else if(g.disc){
-     let d=g.disc;disc.position.set(d.x,d.y,d.z);disc.rotation.set(.06,d.rotation,d.tilt)
+     let d=g.disc;disc.position.set(d.x,d.y,d.z)
+     disc.rotation.set(.06,Math.atan2(d.vx,d.vz),d.tilt,'YXZ');disc.rotateY(d.rotation)
    }
    if(show&&animation===3){
      const u=t%1.8
@@ -138,9 +142,12 @@ export async function createView(el){
    disc.visible=!(show&&animation===3&&t%1.8>.65&&t%1.8<1)
    if(show&&animation===2){
      const u=t%1.8
-     visible[showcase].bones[5].localToWorld(hand.set(-.083,-.132,.024))
+     visible[showcase].bones[5].localToWorld(hand.set(.15,-.159,.051))
      disc.position.copy(hand)
-     if(u>.79)disc.position.z+=Math.min(4,(1.8-u)*4)
+     if(u>.79){
+       const reach=Math.min(4,(1.8-u)*4)
+       disc.position.z+=Math.cos(angle)*reach;disc.position.x+=Math.sin(angle)*reach
+     }
    }
    light.position.copy(disc.position);light.visible=!preview
    const sd=sprites[12];sd.scale.set(.52,.4,1);sd.position.set(disc.position.x,.025,disc.position.z)

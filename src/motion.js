@@ -1,3 +1,5 @@
+import {Vector3} from '../vendor/three.core.min.js'
+const sole=new Vector3()
 import {clamp,len} from './league.js?v=3'
 import {throws} from './disc.js?v=3'
 const {sin,cos,PI}=Math
@@ -38,7 +40,7 @@ export function pose(model,p,carry,t,celebrate=0,dt=.016){
      if(!i){
        shoulder=-.13-.2*run+prep*(over?-2.27:low?.47:.94)-release*(over?1.86:1.28)
        elbow=-1.15-prep*(over?.42:.15)+release*.96
-       out=.32+prep*.52+.2*release;twist=.03+prep*(turn<0?1.4:-1.27)+release*.34
+       out=.32+prep*.52+.2*release;twist=-.23+prep*(turn<0?1.4:-1.27)+release*.34
      }else{shoulder-=prep*.81;out+=prep*.56+release*.31}
    }
    if(stretch){
@@ -49,7 +51,18 @@ export function pose(model,p,carry,t,celebrate=0,dt=.016){
    out+=check*.18+fall*.65+celebrate*.47
    joint(a,shoulder,twist,s*out)
    joint(a+1,elbow*(1-dive)*(1-celebrate))
-   joint(a+2,.07+release*.35,0,s*.14)
+   joint(a+2,.07+release*.35-control*.17,control&&!i?-.12:0,s*.14)
  }
  mesh.updateMatrixWorld()
+ // Correct the support leg against the floor using both ends of each outsole.
+ if(!dive&&!fall&&!leap){
+   let min=Infinity
+   for(let i of [8,14])for(let z of [-.066,.214]){
+     let y=sole.set(0,-.075,z).applyMatrix4(b[i].matrixWorld).y
+     min=Math.min(min,y)
+   }
+   const float=.047*run**3*Math.abs(sin(cycle))
+   mesh.position.y+=clamp(float-Math.min(min-p.y,.165),-.15,.094)+.085*celebrate*Math.max(0,breath)
+   mesh.updateMatrixWorld()
+ }
 }

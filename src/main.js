@@ -4,7 +4,7 @@ const pad=new Pad()
 import {Match} from './game.js?v=3'
 import {Tape} from './replay.js?v=3'
 import {Sound} from './audio.js?v=3'
-import {createView} from './view.js?v=3'
+import {createView} from './view.js?v=4'
 import {crest} from './art.js?v=3'
 import {prefs,save,history,stats,table,aggregate,comparison} from './records.js?v=3'
 
