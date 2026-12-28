@@ -78,9 +78,9 @@ export async function createView(el){
    }
    if(windowStart===0)windowStart=t
    frames++
-   if(t-windowStart>3){
+   if(t-windowStart>1.8){
      let fps=frames/(t-windowStart)
-     if(!preview&&q!==4&&fps<39&&scale>.61){scale*=.87;dirty=true}
+     if(!preview&&q!==4&&fps<39&&scale>.55){scale=Math.max(.52,scale*(fps<15?.59:.87));dirty=true}
      if(fps>57&&scale<[.76,1,1.15,1.45,1.85][q]-.08){scale+=.065;dirty=true}
      windowStart=t;frames=0
    }
@@ -93,7 +93,7 @@ export async function createView(el){
      r.mesh.visible=s.visible=hero?(i===0||i===6):show?i===showcase:true
      if(!s.visible)continue
      if(hero){
-       p={...p,x:i?.98:.25,z:i?-1.18:0,face:i?-.65:-.39,phase:i?1.56:3.9+.12*Math.sin(t*1.2),vx:6.4}
+       p={...p,x:i?-.11:.24,z:i?-1.46:0,face:i?.51:-.57,phase:i?1.56:4.03+.12*Math.sin(t*1.2),vx:6.4}
      }else if(show){
        const cycle=t%1.8
        p={...p,x:0,z:0,face:angle,phase:t*11,vx:animation===1?6:0,grab:animation===2&&cycle<.65?.65-cycle:0,
@@ -102,7 +102,7 @@ export async function createView(el){
        const u=clamp(intro*1.45-.45,0,1),a=u*u*(3-2*u)
        p={...p,x:(p.t?12:-12)*(1-a)+p.x*a,z:(-15+p.i*1.4)*(1-a)+p.z*a,face:a*p.face,phase:t*11,vx:u>0&&u<1?5:0}
      }
-     if(fp&&sel===p)r.mesh.visible=false
+     if(fp&&sel.id===p.id)r.mesh.visible=false
      const celebrate=g.state==='score'&&g.log.at(-1)?.team===p.t?1:0
      pose(r,p,i===carry,t,celebrate,dt)
      s.position.set(p.x,.021,p.z);s.scale.set(1.59+(p.dive||0),1.03+(p.dive||0),1)
@@ -110,14 +110,16 @@ export async function createView(el){
    }
    if(carry>=0){
      const arm=roster[carry].bones[5]
-     hand.set(-.065,-.135,.011);arm.localToWorld(hand)
-     disc.position.copy(hand);disc.rotation.set(.16,t*.16,-.14)
+     hand.set(-.118,-.119,.048);arm.localToWorld(hand)
+     disc.position.copy(hand);disc.rotation.set(hero?.41:.16,t*.16,-.16)
    }else if(g.disc){
      let d=g.disc;disc.position.set(d.x,d.y,d.z);disc.rotation.set(.06,d.rotation,d.tilt)
    }
    if(show&&animation===2){
      const u=t%1.8
-     disc.position.set(-.17,1.66,.58+Math.max(0,(u-.44)*4))
+     roster[showcase].bones[5].localToWorld(hand.set(-.083,-.132,.024))
+     disc.position.copy(hand)
+     if(u>.79)disc.position.z+=Math.min(4,(1.8-u)*4)
    }
    light.position.copy(disc.position);light.visible=!preview
    const sd=sprites[12];sd.scale.set(.52,.4,1);sd.position.set(disc.position.x,.025,disc.position.z)
@@ -136,7 +138,7 @@ export async function createView(el){
    let at=focus.clone(),from,fov=49,rate=dt*7
    if(hero){
      const wide=clamp(camera.aspect,1,2.6)
-     at.set(-.34*wide,1.22,0);from=vec(-.18*wide,1.02+Math.sin(t*.62)*.015,2.36)
+     at.set(-.31*wide,1.22,0);from=vec(-.12*wide,.87+Math.sin(t*.62)*.015,2.36)
      fov=42;rate=1
    }else if(show){
      at.set(-.27*camera.aspect*(zoom?.39:1),zoom?1.69:.98,0)
@@ -149,15 +151,17 @@ export async function createView(el){
    }else if(cam===0||cam===2){
      const dynamic=cam===2
      at.lerp(player,g.cfg.watch?0:.37);at.x=clamp(at.x+(g.cfg.watch?0:2.4),-23,23);at.y=0;at.z*=.78
-     from=at.clone().add(dynamic?vec(-7,9.4,11):vec(0,16.4,18.9))
-     fov=dynamic?52:50
+     from=at.clone().add(dynamic?vec(-7,9.4,11):vec(0,13.4,16.5));from.z=Math.min(from.z,dynamic?21:22.5)
+     fov=dynamic?54:56
    }else if(cam===1){at=player.clone().lerp(focus,.24);from=player.clone().add(vec(-6.2,3.95,1.33));at.x+=4;at.z+=Math.sin(angle)*4;fov=64}
    else if(cam===3){from=vec(-32,6,clamp(f.z*.44,-9,9));at.lerp(player,.28);fov=62}
    else if(cam===4){from=player.clone().add(vec(0,.72+sel.y,0));at=from.clone().add(vec(Math.cos(angle),-.075,Math.sin(angle)));rate=1;fov=83}
    else{from=at.clone().add(vec(Math.sin(angle)*radius*Math.cos(tilt),Math.sin(tilt)*radius,Math.cos(angle)*radius*Math.cos(tilt)))}
-   if(replay&&cam===2){at=focus;from=at.clone().add(vec(3.8,2.65,6));fov=57}
+   if(replay&&cam===2){at=focus;from=at.clone().add(vec(f.x>23?-3.8:3.8,2.65,f.z>11?-6:6));fov=57}
    const blend=clamp(rate,0,1)
    cameraPos.lerp(from,blend);cameraTarget.lerp(at,blend);camera.position.copy(cameraPos)
+   // Do not render through the overhead scoreboard or the near lighting grid.
+   camera.near=(!preview&&!intro&&!replay&&g.state!=='score'&&cam===0)?7.45:.045
    camera.fov+=(fov-camera.fov)*blend;camera.updateProjectionMatrix();camera.lookAt(cameraTarget)
    renderer.render(scene,camera)
  }

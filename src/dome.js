@@ -147,6 +147,14 @@ export function dome(scene){
    const local=(x,y,d)=>[x*Math.cos(yaw)+d*Math.sin(yaw),y,-x*Math.sin(yaw)+d*Math.cos(yaw)]
    const block=(m,x,y,d,a,b,c,roll=0)=>box(m,...local(x,y,d),a,b,c,yaw,0,roll)
    const board=(m,x,y,d,a,b)=>plane(m,...local(x,y,d),a,b,yaw)
+   // Soft spill from the perimeter luminaires across the suites.
+   for(let x=-w/2+4;x<w/2;x+=9){
+     let glow=new T.Sprite(glowMat)
+     glow.position.set(...local(x,9.65,-R+1.3))
+     glow.scale.set(8,6,1)
+     scene.add(glow)
+     block(lamp,x,9.55,-R-6.58,2.5,.17,.28)
+   }
    const b=side?32:16
    block(coal,0,.52,-b-.18,side?34:61,1.15,.35)
    block(steel,0,1.13,-b-.18,side?34:61,.09,.38)
@@ -166,11 +174,20 @@ export function dome(scene){
        block(seat,0,y,-z,w,.49,.88)
        const count=side?2:3
        for(let col=0;col<count;col++){
-         let width=w/count-1.38,x=(col+.5-count/2)*w/count
-         if(!level&&j<6&&col===1){block(coal,x,y+.31,-z,width,.42,1);continue}
+         let width=w/count-1.08,x=(col+.5-count/2)*w/count
+         if(!level&&j<6&&col===1){
+           block(coal,x,y+.31,-z,6,.42,1)
+           for(let sign of [-1,1]){
+             const half=(width-6)/2
+             let geo=new T.PlaneGeometry(half,1.34),uv=geo.attributes.uv
+             for(let i=0;i<4;i++)uv.setX(i,uv.getX(i)*half/19+j*.126)
+             crowds.push({geo,pos:local(x+sign*(3+half/2),y+.83,-z+.23),yaw,level})
+           }
+           continue
+         }
          const geo=new T.PlaneGeometry(width,1.34)
-         const uv=geo.attributes.uv
-         for(let i=0;i<4;i++)uv.setX(i,uv.getX(i)*width/19+Math.random())
+         const uv=geo.attributes.uv,offset=Math.floor(Math.random()*32)/32
+         for(let i=0;i<4;i++)uv.setX(i,uv.getX(i)*width/19+offset)
          crowds.push({geo,pos:local(x,y+.83,-z+.23),yaw,level})
        }
      }
@@ -183,7 +200,7 @@ export function dome(scene){
    board(band,0,6.25,-R-5.94,w+7,.91)
    block(coal,0,8.31,-R-8.3,w+9,3.1,1.9)
    for(let i=-w/2;i<=w/2;i+=2.8){
-     block(steel,i,8.17,-R-7.21,2.64,2.23,.09)
+     block(steel,i,8.17,-R-7.21,2.64,2.23,.09);block(seat,i,7.7,-R-7.12,2.64,.36,.14)
      block(unlitWindow(i),i,9,-R-7.14,2.37,.075,.09)
    }
    for(let h of [6.88,9.63,15.73])block(cyan,0,h,-R-(h>10?15:6.87),w+6,.06,.25)

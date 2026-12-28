@@ -1,4 +1,6 @@
 import {teams,defaults,techniques,levels,difficulty,cameras,roles,time,unit,len,clamp,dist,side} from './league.js'
+import {Pad} from './pad.js'
+const pad=new Pad()
 import {Match} from './game.js'
 import {Tape} from './replay.js'
 import {Sound} from './audio.js'
@@ -33,7 +35,7 @@ function toast(msg,delay=1850){
 }
 const persist=()=>prefs({cfg,keys,muted}).catch(()=>toast('Preferences unavailable in this browser'))
 function home(){
- mode='menu';g=new Match(cfg);view?.lineup(g);tape=new Tape();charge=-1;held={};intro=0;result=null;tech=0;angle=0
+ mode='menu';audio.amb?.gain.setTargetAtTime(0,audio.c.currentTime,.4);g=new Match(cfg);view?.lineup(g);tape=new Tape();charge=-1;held={};intro=0;result=null;tech=0;angle=0
  menu();closePanel()
 }
 function menu(){
@@ -84,7 +86,7 @@ function settings(tab){
    body=['fx','crowd','voice'].map((k,i)=>opt(['Match effects','Crowd','Score calls'][i],'<input type="range" min="0" max="1" step=".05" data-option="'+k+'" value="'+cfg[k]+'">')).join('')+button('mute',muted?'Enable audio':'Mute audio')
  }else {
    body='<div class="cols">'+Object.keys(keys).map((k,i)=>opt(labels[i],button('key-'+k,remap===k?'Press key':friendly(keys[k]),'bind'))).join('')+'</div>'+
-   '<p>Point at a teammate to lead a pass. Hold Alt to aim freely. Aim toward either post for a shot. Scroll in Free view to zoom and drag to orbit. Select a binding to remap it.</p>'+button('resetkeys','Reset bindings')
+   '<p>Point at a teammate to lead a pass. Hold Alt to aim freely. Aim toward either post for a shot. In Free view, scroll to zoom and Ctrl-drag to orbit. Select a binding to remap it.</p><p>Gamepad · Left stick moves, right stick aims. A passes, B checks, X jumps and Y dives. LT sprints, RT shoots, LB switches and RB selects throws.</p>'+button('resetkeys','Reset bindings')
  }
  panel(paused?'Options':'Match setup',body,tabs,tab,'<div class="btns"><span class="caption">IMPACT / UDL</span>'+button('back','Done','primary')+'</div>')
 }
@@ -129,9 +131,11 @@ async function records(tab){
 }
 function start(){
  if(!view)return
- audio.start();audio.set()
+ document.activeElement?.blur();audio.start();audio.set()
  if(mode!=='menu')home()
- mode='play';closePanel();cam=cfg.camera;intro=.001;tech=0;held={};skipScore=false;mx=.53;my=0;moved=false
+ else g=new Match(cfg)
+ bank=0
+ mode='play';closePanel();cam=cfg.camera;intro=.001;angle=0;tech=0;held={};skipScore=false;mx=.53;my=0;moved=false
 }
 function replay(i,auto=false){
  if(i===-1&&!tape.frames.length)return
@@ -198,7 +202,7 @@ function action(id){
    case 'exit':endReplay();break
    case 'freeze':tape.playing=!tape.playing;transport();break
    case 'frameback':case 'frame':tape.playing=false;tape.step(id==='frame'?1:-1);transport();break
-   case 'speed':tape.speed=tape.speed===1?.25:tape.speed*2;transport();break
+   case 'speed':tape.speed=tape.speed>=1?.25:tape.speed===.25?.5:1;transport();break
  }
 }
 document.addEventListener('click',e=>{
@@ -211,13 +215,14 @@ document.addEventListener('input',e=>{
  let value=e.target.value,v=value==='true'?true:value==='false'?false:Number(value)
  if(k.startsWith('pts'))cfg.points[+k[3]]=v
  else cfg[k]=v
- if(mode==='play'&&k==='camera')cam=v
+ if(mode==='play'&&k==='camera'){cam=v;angle=0}
  if(g)Object.assign(g.cfg,cfg)
  if(k==='quality')view?.lineup(g)
  audio.set();persist();menu()
 })
 function move(){
  let x=+!!held.right-!!held.left,z=+!!held.down-!!held.up
+ if(pad.move)[x,z]=pad.move
  let a=cam===0?0:cam===2?-.59:cam===5?angle:-Math.PI/2+(cam===4?-angle:0)
  return {...unit(x*Math.cos(a)+z*Math.sin(a),z*Math.cos(a)-x*Math.sin(a)),sprint:held.sprint}
 }
@@ -226,6 +231,10 @@ function aim(){
  if(!p||g.owner!==p||intro){cursor=receiver=null;return}
  cursor=view.aim(mx,my)
  if(!moved)cursor={x:30,z:0}
+ if(pad.aim){
+   let [x,z]=pad.aim,a=cam===0?0:cam===2?-.59:cam===5?angle:-Math.PI/2
+   cursor={x:p.x+15*(x*Math.cos(a)+z*Math.sin(a)),z:p.z+15*(z*Math.cos(a)-x*Math.sin(a))}
+ }
  receiver=held.manual||tech===8?null:g.target(p,cursor)
 }
 function fire(shot=false){
@@ -236,7 +245,7 @@ function fire(shot=false){
  let target=cursor
  if(k===8&&!held.manual){
   let z=clamp(cursor.z,-3.08,3.08)
-  if(!moved||Math.abs(z)<.28)z=g.players[11].z>=0?-2.5:2.5
+  if(pad.aim)z=3*pad.aim[1];else if(!moved||Math.abs(z)<.28)z=g.players[11].z>=0?-2.5:2.5
   target={x:30,z}
  }
  g.prepare(p,k,target,power,k===8?null:receiver)
@@ -250,10 +259,10 @@ function press(code,down){
    return
  }
  if(popup||mode==='show'){if(code==='Escape'||key==='pause')goBack();return}
- if(mode==='menu'){if(code==='Enter')start();return}
+ if(mode==='menu'){if(code==='Enter'&&!document.activeElement.closest('button'))start();return}
  if(key==='view')return action('view')
  if(mode==='replay'){
-   if(key==='pause'||code==='Enter')endReplay()
+   if(key==='pause'||code==='Enter'){endReplay()}
    else if(code==='Space')action('freeze')
    else if(code==='ArrowRight'||code==='ArrowLeft')action(code==='ArrowLeft'?'frameback':'frame')
    return
@@ -285,7 +294,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('pointerdown',e=>{
  if(remap){e.preventDefault();return binding('Mouse'+e.button)}
  if(e.target!==$('field')&&e.target!==$('studio'))return
- if(mode==='show'||cam===5){drag=true;return}
+ if(mode==='show'||cam===5&&(e.button===1||e.ctrlKey||cfg.watch||mode==='replay')){drag=true;return}
  press('Mouse'+e.button,true)
 })
 document.addEventListener('pointerup',e=>{drag=false;press('Mouse'+e.button,false)})
@@ -332,7 +341,7 @@ function hud(state){
  if(!marker.hidden){let v=view.project(view.disc.position);marker.style.left=v.x+'px';marker.style.top=v.y+'px'}
 }
 function finish(){
- mode='final';result=g.result();saveStatus='Saving…';finalPanel()
+ mode='final';audio.amb?.gain.setTargetAtTime(0,audio.c.currentTime,.6);result=g.result();saveStatus='Saving…';finalPanel()
  const r=result
  save(r).then(()=>{saveStatus='Saved on this device'}).catch(()=>{saveStatus='Storage unavailable'}).finally(()=>{
    if(result===r&&mode==='final')finalPanel(popup)
@@ -370,7 +379,8 @@ function step(dt){
 }
 function frame(now){
  current=now/1000
- let dt=Math.min(.125,current-last);last=current
+ let dt=Math.min(.25,current-last);last=current
+ if(mode==='play')pad.poll(keys,press,!!popup)
  if(!popup){
    step(dt)
    const r=mode==='replay'?tape.frame:g
