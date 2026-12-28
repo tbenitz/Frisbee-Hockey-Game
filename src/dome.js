@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.core.min.js'
-import {canvas,print} from './art.js'
-import {teams,time} from './league.js'
-import {arc,net,height} from './disc.js'
+import {canvas,print} from './art.js?v=3'
+import {teams,time} from './league.js?v=3'
+import {arc,net,height} from './disc.js?v=3'
 const pi=Math.PI
 function floorTexture(){
  return canvas(3072,1638,(c,w,h)=>{

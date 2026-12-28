@@ -1,12 +1,12 @@
-import {teams,defaults,techniques,levels,difficulty,cameras,roles,time,unit,len,clamp,dist,side} from './league.js'
-import {Pad} from './pad.js'
+import {teams,defaults,techniques,levels,difficulty,cameras,roles,time,unit,len,clamp,dist,side} from './league.js?v=3'
+import {Pad} from './pad.js?v=3'
 const pad=new Pad()
-import {Match} from './game.js'
-import {Tape} from './replay.js'
-import {Sound} from './audio.js'
-import {createView} from './view.js'
-import {crest} from './art.js'
-import {prefs,save,history,stats,table,aggregate,comparison} from './records.js'
+import {Match} from './game.js?v=3'
+import {Tape} from './replay.js?v=3'
+import {Sound} from './audio.js?v=3'
+import {createView} from './view.js?v=3'
+import {crest} from './art.js?v=3'
+import {prefs,save,history,stats,table,aggregate,comparison} from './records.js?v=3'
 
 const $=id=>document.getElementById(id)
 const paths={
@@ -347,7 +347,7 @@ function finish(){
    if(result===r&&mode==='final')finalPanel(popup)
  })
 }
-let last=0,bank=0,foot=0
+let last=0,bank=0,foot=0,rendered=-1
 function step(dt){
  if(mode==='replay'){
    if(tape.update(dt)){
@@ -379,12 +379,14 @@ function step(dt){
 }
 function frame(now){
  current=now/1000
+ if(mode==='menu'&&current-rendered<1/30){requestAnimationFrame(frame);return}
+ rendered=current
  let dt=Math.min(.25,current-last);last=current
  if(mode==='play')pad.poll(keys,press,!!popup)
  if(!popup){
    step(dt)
    const r=mode==='replay'?tape.frame:g
-   view.redraw(r,{time:current,dt,screen:mode,cam,angle,radius,tilt,receiver,cursor,showcase,animation,zoom,intro,replay:mode==='replay'})
+   view.redraw(r,{time:mode==='replay'?tape.index/30:current,dt:mode==='replay'&&!tape.playing?1:dt,screen:mode,cam,angle,radius,tilt,receiver,cursor,showcase,animation,zoom,intro,replay:mode==='replay'})
    if(mode==='play'||mode==='replay')hud(r)
  }
  requestAnimationFrame(frame)

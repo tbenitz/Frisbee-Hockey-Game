@@ -1,9 +1,9 @@
 import * as T from '../vendor/three.core.min.js'
-import {canvas,discModel} from './art.js'
-import {dome,glow} from './dome.js'
-import {loadBodies,makeAthlete} from './athlete.js'
-import {pose} from './motion.js'
-import {clamp,teams,len,side,unit} from './league.js'
+import {canvas,discModel} from './art.js?v=3'
+import {dome,glow} from './dome.js?v=3'
+import {loadBodies,makeAthlete} from './athlete.js?v=3'
+import {pose} from './motion.js?v=3'
+import {clamp,teams,len,side,unit} from './league.js?v=3'
 const vec=(...a)=>new T.Vector3(...a)
 export async function createView(el){
  let renderer,api
@@ -52,13 +52,14 @@ export async function createView(el){
  const line=new T.Line(new T.BufferGeometry().setFromPoints([vec(),vec()]),new T.LineDashedMaterial({color:0xe9fff6,transparent:true,opacity:.76,dashSize:.3,gapSize:.18}))
  scene.add(line)
  let cameraTarget=vec(),cameraPos=vec(),ray=new T.Raycaster(),ground=new T.Plane(vec(0,1,0),0)
- const roster=[]
+ const roster=[],upgraded=new Map()
  function lineup(g){
-   for(let r of roster){scene.remove(r.mesh);r.dispose()}
+   for(let r of [...roster,...upgraded.values()]){scene.remove(r.mesh);r.dispose()}
+   upgraded.clear()
    roster.length=0
    for(let p of g.players){
      const r=makeAthlete(p,teams[p.t?g.cfg.away:g.cfg.home],g.cfg.quality<3&&p.i!==0&&p.i!==1)
-     scene.add(r.mesh);roster.push(r)
+     r.low=g.cfg.quality<3&&p.i!==0&&p.i!==1;scene.add(r.mesh);roster.push(r)
    }
    dirty=true
  }
@@ -67,10 +68,17 @@ export async function createView(el){
    let v=ray.ray.intersectPlane(ground,vec())
    return v||ray.ray.at(36,vec())
  }
- const hand=vec()
+ const hand=vec(),visible=[]
+ function promote(i,p,g){
+   if(!upgraded.has(i)){
+     const hi=makeAthlete(p,teams[p.t?g.cfg.away:g.cfg.home])
+     scene.add(hi.mesh);upgraded.set(i,hi)
+   }
+   return upgraded.get(i)
+ }
  function redraw(g,{time:t,dt,screen,cam,angle=0,radius=10,tilt=.35,receiver,cursor,showcase=0,animation=0,zoom=false,intro=0,replay=false}){
    const q=g.cfg.quality,hero=screen==='menu',show=screen==='show',preview=hero||show
-   if(q!==lastQuality)setQuality(q)
+   if(q!==lastQuality||preview&&scale<.74)setQuality(q)
    if(innerWidth!==width||innerHeight!==height||dirty){
      width=innerWidth;height=innerHeight
      renderer.setPixelRatio(Math.min(scale,devicePixelRatio*1.25,Math.sqrt(4200000/(width*height))))
@@ -88,8 +96,12 @@ export async function createView(el){
    if(g.cfg.watch)sel=f.id!=null?f:g.players[g.disc?.shooter??0]
    let fp=cam===4&&!preview&&!intro,carry=hero?0:show&&animation!==2?showcase:g.carrier
    hall.update(g,t,q)
+   for(let r of upgraded.values())r.mesh.visible=false
    for(let i=0;i<12;i++){
      let r=roster[i],p=g.players[i],s=sprites[i]
+     r.mesh.visible=false
+     if(r.low&&((show&&showcase===i)||(!preview&&q>0&&cam!==0&&len(camera.position.x-p.x,camera.position.z-p.z)<6.5)))r=promote(i,p,g)
+     visible[i]=r
      r.mesh.visible=s.visible=hero?(i===0||i===6):show?i===showcase:true
      if(!s.visible)continue
      if(hero){
@@ -109,15 +121,24 @@ export async function createView(el){
      s.material.opacity=.9-.49*p.y
    }
    if(carry>=0){
-     const arm=roster[carry].bones[5]
+     const arm=visible[carry].bones[5]
      hand.set(-.118,-.119,.048);arm.localToWorld(hand)
      disc.position.copy(hand);disc.rotation.set(hero?.41:.16,t*.16,-.16)
    }else if(g.disc){
      let d=g.disc;disc.position.set(d.x,d.y,d.z);disc.rotation.set(.06,d.rotation,d.tilt)
    }
+   if(show&&animation===3){
+     const u=t%1.8
+     if(u>.17&&u<1){
+       const progress=Math.min(.6,u-.17)*7
+       disc.position.set(progress*Math.sin(angle)-.21,1.32+progress*.06,progress*Math.cos(angle)+.41)
+       disc.rotation.y=t*36
+     }
+   }
+   disc.visible=!(show&&animation===3&&t%1.8>.65&&t%1.8<1)
    if(show&&animation===2){
      const u=t%1.8
-     roster[showcase].bones[5].localToWorld(hand.set(-.083,-.132,.024))
+     visible[showcase].bones[5].localToWorld(hand.set(-.083,-.132,.024))
      disc.position.copy(hand)
      if(u>.79)disc.position.z+=Math.min(4,(1.8-u)*4)
    }
@@ -158,6 +179,10 @@ export async function createView(el){
    else if(cam===4){from=player.clone().add(vec(0,.72+sel.y,0));at=from.clone().add(vec(Math.cos(angle),-.075,Math.sin(angle)));rate=1;fov=83}
    else{from=at.clone().add(vec(Math.sin(angle)*radius*Math.cos(tilt),Math.sin(tilt)*radius,Math.cos(angle)*radius*Math.cos(tilt)))}
    if(replay&&cam===2){at=focus;from=at.clone().add(vec(f.x>23?-3.8:3.8,2.65,f.z>11?-6:6));fov=57}
+   if(!preview&&cam!==5&&!intro){
+     from.x=clamp(from.x,-32.35,32.35)
+     from.z=clamp(from.z,-20,22.5)
+   }
    const blend=clamp(rate,0,1)
    cameraPos.lerp(from,blend);cameraTarget.lerp(at,blend);camera.position.copy(cameraPos)
    // Do not render through the overhead scoreboard or the near lighting grid.

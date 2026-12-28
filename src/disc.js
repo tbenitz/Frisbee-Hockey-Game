@@ -1,5 +1,5 @@
 // SI units. Flight is integrated at 120 Hz, independently from rendering.
-import {clamp,len,unit} from './league.js'
+import {clamp,len,unit} from './league.js?v=3'
 export const net=3.65, height=2.75, arc=15, end=27
 // speed, climb, roll, rpm/10, error, windup
 export const throws=[

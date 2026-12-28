@@ -56,3 +56,42 @@ test('a check can dislodge the disc and it can be recovered',()=>{
   assert.equal(g.carrier,-1);assert.equal(b.stats.tackles,1)
   g.take(b);assert.equal(g.owner,b)
 })
+import {Tape} from '../src/replay.js'
+import {athlete,teams} from '../src/league.js'
+test('all 16 appearances are represented by the eight clubs',()=>{
+ const looks=new Set()
+ for(let team of teams)for(let slot=0;slot<6;slot++)looks.add(athlete(team.index,slot).look)
+ assert.equal(looks.size,16)
+})
+test('a saved highlight is independent of future play and frame stepping is bounded',()=>{
+ let g=live(),tape=new Tape()
+ for(let i=0;i<60;i++){g.step(dt,{x:1,z:0});tape.capture(g)}
+ tape.clip('Possession');tape.start(0)
+ let x=tape.frame.players[0].x
+ g.players[0].x=13
+ assert.equal(tape.frame.players[0].x,x)
+ tape.step(1);assert.ok(tape.frame.players[0].x>x)
+ tape.step(900);assert.equal(tape.index,14)
+ tape.step(-100);assert.equal(tape.index,0)
+})
+test('15-second quarter and custom values apply from the opening restart',()=>{
+ let g=live({seconds:15,points:[4,6,7,1]})
+ assert.equal(g.clock,15)
+ g.owner.x=27.01;g.step(dt);assert.equal(g.score[0],7)
+ g.advance();g.advance()
+ assert.ok(g.clock<15)
+})
+test('the opposite team receives a high disc out of bounds',()=>{
+ let g=live()
+ g.prepare(g.owner,4,{x:3,z:18});g.release(g.owner)
+ Object.assign(g.disc,{z:15.99,y:4.3,age:.7});g.flight(dt)
+ assert.equal(g.owner.t,1);assert.equal(g.disc,null)
+})
+test('the keeper can save a shot and distribute',()=>{
+ let g=live(),k=g.players[11]
+ g.prepare(g.owner,8,{x:30,z:0});g.release(g.owner);g.random=()=>0
+ Object.assign(g.disc,{x:k.x-.35,y:1.55,age:.5})
+ g.flight(dt);assert.equal(k.stats.saves,1);assert.equal(g.owner,k)
+ for(let i=0;i<120;i++)g.step(dt)
+ assert.equal(k.stats.attempts,1)
+})

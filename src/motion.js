@@ -1,5 +1,5 @@
-import {clamp,len} from './league.js'
-import {throws} from './disc.js'
+import {clamp,len} from './league.js?v=3'
+import {throws} from './disc.js?v=3'
 const {sin,cos,PI}=Math
 const smooth=x=>{let t=clamp(x,0,1);return t*t*(3-2*t)}
 export function pose(model,p,carry,t,celebrate=0,dt=.016){

@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.core.min.js'
-import {kit} from './art.js'
-import {clamp} from './league.js'
+import {kit} from './art.js?v=3'
+import {clamp} from './league.js?v=3'
 const models=[]
 export async function loadBodies(){
  const bytes=await (await fetch(new URL('../models/athletes.bin',import.meta.url))).arrayBuffer()

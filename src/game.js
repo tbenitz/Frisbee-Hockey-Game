@@ -1,5 +1,5 @@
-import {defaults,athlete,blank,addStats,clamp,unit,dist,len,side,teams} from './league.js'
-import {throws,net,height,arc,end,integrate,launch} from './disc.js'
+import {defaults,athlete,blank,addStats,clamp,unit,dist,len,side,teams} from './league.js?v=3'
+import {throws,net,height,arc,end,integrate,launch} from './disc.js?v=3'
 const ease=(n,m,s)=>n+clamp(m-n,-s,s)
 const goal=t=>({x:30*side(t),z:0})
 const homeX=[-1,-5,-5,-13,-13,-28.3],homeZ=[0,-9,9,-5,5,0]

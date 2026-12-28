@@ -1,7 +1,7 @@
 export class Tape {
  constructor(){this.frames=[];this.clips=[];this.pending=null;this.speed=.5;this.index=0;this.playing=false}
  capture(g){
-   if(g.tick%4!==0||g.tick===this.lastTick)return
+   if((g.tick%4!==0&&g.state!=='score')||g.tick===this.lastTick)return
    this.lastTick=g.tick
    this.frames.push({players:g.players.map(p=>({...p,stats:null,action:null})),score:[...g.score],q:g.q,clock:g.clock,
      log:g.log.slice(-1),state:g.state,carrier:g.carrier,sel:g.sel,disc:g.disc?{...g.disc}:null,cfg:g.cfg})

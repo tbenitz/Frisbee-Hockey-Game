@@ -1,4 +1,4 @@
-import {addStats,blank,teams,time,statKeys} from './league.js'
+import {addStats,blank,teams,time,statKeys} from './league.js?v=3'
 const db=new Promise((resolve,reject)=>{
   const r=indexedDB.open('impact-league',1)
   r.onupgradeneeded=()=>{
